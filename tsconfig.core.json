@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "strict": true,
+    "declaration": true, "rootDir": "src/core", "outDir": "dist/core", "skipLibCheck": true
+  },
+  "include": ["src/core/**/*.ts"]
+}
