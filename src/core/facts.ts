@@ -92,5 +92,5 @@ export function withPeople(pan: Pan, querent: PersonInput, others: (PersonInput 
     return personFacts(person, person.role);
   })];
   const { nianming, xingnian, xingnian_gan } = principal;
-  return { ...pan, nianming, xingnian, xingnian_gan, context: { people } };
+  return { ...structuredClone(pan), nianming, xingnian, xingnian_gan, context: { people } };
 }

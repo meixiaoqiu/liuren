@@ -125,7 +125,7 @@ export function resolveTransmissions(
       code = result.code;
       shehaiTrace = result.trace;
       first = shehaiTrace.decision.selected_branch;
-      pick(result.method, shehaiTrace);
+      pick(result.method, structuredClone(shehaiTrace));
     }
   }
   middle = heaven[first];
@@ -170,14 +170,16 @@ export function resolveTransmissions(
         first = yang ? heaven[stemLodgings[mod(dayStem + 5, 10)]] : mod(dayBranch + 4, 12);
         middle = last = lessons[1];
         pick('biezhe', { day_polarity: polarity });
-        second = third = later('gan_shangshen', 'stem_upper');
+        second = later('gan_shangshen', 'stem_upper');
+        third = later('gan_shangshen', 'stem_upper');
       }
     } else if (candidates.length === 0 && pointer !== 0) {
       first = yang ? mod(lessons[1] + 2, 12) : mod(lessons[7] - 2, 12);
       middle = last = lessons[1];
       code = first === middle ? 15 : 14;
       pick('bazhuan', { day_polarity: polarity });
-      second = third = later('gan_shangshen', 'stem_upper');
+      second = later('gan_shangshen', 'stem_upper');
+      third = later('gan_shangshen', 'stem_upper');
     }
     if (pointer === 0) {
       code = 16;

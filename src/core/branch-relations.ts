@@ -10,14 +10,17 @@ export function breakOf(branch: number) {
   return breaks[branch] ?? null;
 }
 export function liuhePair(a: number, b: number): readonly [number, number] | null {
-  return unions.find(([first, second]) => (a === first && b === second) || (b === first && a === second)) ?? null;
+  const pair = unions.find(([first, second]) => (a === first && b === second) || (b === first && a === second));
+  return pair ? [...pair] : null;
 }
 export function haiPair(a: number, b: number): readonly [number, number] | null {
-  return harms.find(([first, second]) => (a === first && b === second) || (b === first && a === second)) ?? null;
+  const pair = harms.find(([first, second]) => (a === first && b === second) || (b === first && a === second));
+  return pair ? [...pair] : null;
 }
 export function sanheTriple(a: number, b: number, c: number): readonly [number, number, number] | null {
   const sorted = [a, b, c].sort((left, right) => left - right);
-  return triples.find(group => group.every((value, index) => sorted[index] === value)) ?? null;
+  const triple = triples.find(group => group.every((value, index) => sorted[index] === value));
+  return triple ? [...triple] : null;
 }
 export function shareSanheGroup(a: number, b: number) {
   return a !== b && triples.some(group => group.some(value => value === a) && group.some(value => value === b));

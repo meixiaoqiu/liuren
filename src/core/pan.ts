@@ -45,7 +45,7 @@ export function calculatePan(input: string) {
   const shunni = ground >= 5 && ground <= 10 ? -1 : 1;
   const tianjiangShun = tianpan.map((_, index) => mod(index - ground, 12));
   const tianjiangNi = tianpan.map((_, index) => mod(ground - index, 12));
-  const tianjiang = shunni === 1 ? tianjiangShun : tianjiangNi;
+  const tianjiang = [...(shunni === 1 ? tianjiangShun : tianjiangNi)];
   const riding = (branch: number) => tianjiang[tianpan.indexOf(branch)];
   const liuqin = (branch: number) => elementRelation(branchElements[branch], stemElements[rigan])[0];
   const xundun = (branch: number) => mod(branch - xunHead(day), 12);
