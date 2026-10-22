@@ -41,10 +41,26 @@ npm start
 
 当前应用提供无状态排盘入口 `/` 和 `/pan/create`。旧运行入口、Composer、
 Artisan、Blade、Livewire、Filament 资产、旧 Vite 接线和 Pest 框架入口已退役。
-原古籍语料、知识目录与未迁移课经／毕法规则资料、测试预期、历史 migrations、
-原测试语义及天文交宫表继续保留供后续迁移参考。遗留 PHP 资料中的运行依赖应在
-`php-final` 参考目录解析。下一步将未迁移规则和课程页面逐项替换为 TS。
+原古籍语料、独立测试预期、历史数据库迁移及天文交宫表继续保留。已被替代的 PHP 规则、事实类与对应单元测试已移除。旧页面适配器和页面测试仍供后续迁移参考，相关 PHP 运行依赖应在 php-final 参考目录解析。
 
+## Public 课经、毕法与速查
+
+核心入口提供 PanFacts、evaluateKeJing、evaluateBiFa、keJingRuleDefinitions、
+keJingCatalog、biFaCatalog 和 quickReference。这些接口在本地运行，无需加载扩展或页面。
+
+冻结 Public 的课经注册表有 28 条确定性规则，其中 10 条为主课，其余为格局与取传解释。
+冻结课经目录保留第 11–64 课的 54 个编号身份，编号、顺序与资料缺失状态均按原样保存。
+这 54 个目录条目在关闭扩展时没有已登记的判定规则。百法有 100 个目录条目，
+关闭扩展后的毕法注册表为空，评估结果沿用空列表。课经的未评估列表与未覆盖提示独立保留。
+公开涉害古籍语料继续保存在 docs/research/shehai-classic-corpus.md。
+
+tests/oracle/export-knowledge.php 在冻结版本独立生成目录及规则差分。
+运行条件与排盘对照相同，并将现有 tests/Fixtures 只读挂载为 /fixtures。
+第一行是冻结的规则元数据、目录和速查表，后续行为差分包括 1,554 个真实起盘
+和 2,554 个合成盘面。合成测试覆盖初传方法、天地盘模式、已记录标记、
+中末传组合以及三传和天将的全部 12³ 个组合。真实盘覆盖全部 28 条已注册规则，
+并另行比较民用日期、农历、四立、分至及贵人相关事实。生产代码使用明确移植的
+判定条件。差分语料由冻结 PHP 生成并保存在 tests/Fixtures/php-final-knowledge.ndjson.gz。
 ## 日出日落计算署名
 
 北京日出日落时间沿用 PHP timelib 中 Paul Schlyter 的公共领域天文算法。
@@ -72,3 +88,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## 昼夜固定盘覆盖
+
+tests/oracle/export-fixed-pans.php 从冻结 Public 排盘实现取得真实时间见证，
+然后直接导出完整盘面及课经命中与证据。运行方式和 /fixtures 挂载同规则对照。
+tests/core/fixed-pans.test.mjs 要求 12 种天地盘指针的昼、夜各覆盖全部 60 个日柱，
+拒绝缺失或重复的组合。每个见证时间均由 TypeScript 重新排盘并逐字段比较。
