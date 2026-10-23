@@ -1,9 +1,9 @@
 name: tests
 on:
   push:
-    branches: [public-clean-history, codex/s2-typescript]
+    branches: [master]
   pull_request:
-    branches: [public-clean-history]
+    branches: [master]
 permissions:
   contents: read
 jobs:
