@@ -20,3 +20,5 @@ jobs:
       - run: npm run test:moon-palace
       - run: npm run build
       - run: npm run test:web
+      - run: npm run build:sites
+      - run: npm run test:worker

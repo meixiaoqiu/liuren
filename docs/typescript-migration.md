@@ -104,3 +104,27 @@ tests/oracle/export-fixed-pans.php 从冻结 Public 排盘实现取得真实时�
 然后直接导出完整盘面及课经命中与证据。运行方式和 /fixtures 挂载同规则对照。
 tests/core/fixed-pans.test.mjs 要求 12 种天地盘指针的昼、夜各覆盖全部 60 个日柱，
 拒绝缺失或重复的组合。每个见证时间均由 TypeScript 重新排盘并逐字段比较。
+
+## Sites Worker
+
+使用 Node.js 22，在干净的 Public 检出目录执行：
+
+```sh
+npm ci
+npm test
+npm run test:moon-palace
+npm run build
+npm run test:web
+npm run build:sites
+npm run test:worker
+```
+
+Worker 构建重新生成 `dist/`。入口为 `dist/server/index.js`，由 Vinext 提供
+`fetch` 处理器。Cloudflare 的 `nodejs_compat` 配置和静态资源清单由 Vite 插件输出，
+静态资源位于 `dist/client/`。本地 Worker 验收使用独立临时状态目录。应用无需数据库或外部服务。
+
+发布只使用已推送的 Public Git 提交。登记后将 Sites 返回的真实项目标识放入
+`.openai/hosting.json`，从同一源码版本重新构建。用 Sites 工具打包构建产物并保存版本。
+发布前核对入口、静态资源以及包内无数据库、凭据和本地模拟状态。验证线上路由及人物隐私。
+重新部署使用同一已保存版本。回滚选择先前已验证的已保存版本并重新部署，
+核对平台部署结果和线上路由。GitHub 继续保存权威源码。

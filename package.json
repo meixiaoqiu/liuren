@@ -12,10 +12,12 @@
     "build": "tsc -p tsconfig.json && vinext build && npm run build:core",
     "dev": "vinext dev",
     "test": "npm run build:core && node --test tests/core/*.test.mjs",
-    "test:web": "node --test tests/web/*.test.mjs",
+    "test:web": "node --test tests/web/pages.test.mjs",
     "test:moon-palace": "node --test tests/Tools/moon_palace.test.mjs tests/Tools/moon_palace_table.test.mjs",
     "verify:moon-palace-table": "node tools/generate_moon_palace_boundaries.mjs --verify",
-    "start": "vinext start"
+    "start": "vinext start",
+    "build:sites": "tsc -p tsconfig.json && node tools/build-sites.mjs",
+    "test:worker": "node --test tests/web/worker.test.mjs"
   },
   "dependencies": {
     "next": "16.3.4",
@@ -33,6 +35,13 @@
     "react-server-dom-webpack": "19.2.6",
     "typescript": "5.9.3",
     "vinext": "1.0.0-beta.5",
-    "vite": "8.0.13"
+    "vite": "8.0.13",
+    "@cloudflare/vite-plugin": "1.37.1",
+    "wrangler": "4.92.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.4"
+    }
   }
 }

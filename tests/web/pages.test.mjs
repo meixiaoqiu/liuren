@@ -1,22 +1,41 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { biFaCatalog, keJingCatalog } from '../../dist/core/index.js';
+import { gunzipSync } from 'node:zlib';
+
+const frozenCatalog = JSON.parse(gunzipSync(readFileSync(
+  new URL('../Fixtures/php-final-knowledge.ndjson.gz', import.meta.url),
+)).toString('utf8').split(/\r?\n/, 1)[0]);
 
 let server;
 let baseUrl;
+let workerState;
 before(async () => {
   const socket = createServer().listen(0, '127.0.0.1');
   await once(socket, 'listening');
   const { port } = socket.address();
   await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
   baseUrl = 'http://127.0.0.1:' + port;
-  const cli = fileURLToPath(new URL('../../node_modules/vinext/dist/cli.js', import.meta.url));
-  server = spawn(process.execPath, [cli, 'start', '--hostname', '127.0.0.1', '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const args = ['--hostname', '127.0.0.1', '--port', String(port)];
+  let command = ['node_modules/vinext/dist/cli.js', 'start', ...args];
+  if (process.env.LIUREN_TEST_WORKER === '1') {
+    workerState = await mkdtemp(join(await realpath(tmpdir()), 'liuren-worker-'));
+    command = ['node_modules/wrangler/bin/wrangler.js', 'dev', '--config', 'dist/server/wrangler.json',
+      '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', '0', '--persist-to', workerState];
+  }
+  const [cli, ...flags] = command;
+  const script = fileURLToPath(new URL('../../' + cli, import.meta.url));
+  server = spawn(process.execPath, [script, ...flags], {
+    stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+  });
   let log = '';
   server.stdout.on('data', chunk => { log += chunk; });
   server.stderr.on('data', chunk => { log += chunk; });
@@ -38,6 +57,10 @@ after(async () => {
     server.kill();
     await exited;
   }
+  if (workerState) {
+    assert.equal(dirname(await realpath(workerState)), await realpath(tmpdir()));
+    await rm(workerState, { recursive: true });
+  }
 });
 
 async function get(path, status = 200) {
@@ -52,6 +75,14 @@ function chinesePresentation(html) {
 
 test('homepage, navigation and all 20 public reference tables are available', async () => {
   const html = await get('/');
+  const bundles = [...new Set([...html.matchAll(/["'](\/_next\/[^"' ]+\.(?:js|css))["']/g)].map(match => match[1]))];
+  assert.ok(bundles.some(path => path.endsWith('.js')) && bundles.some(path => path.endsWith('.css')));
+  for (const path of [...bundles, '/favicon.ico', '/robots.txt']) {
+    const asset = await fetch(baseUrl + path, { signal: AbortSignal.timeout(10000) });
+    assert.equal(asset.status, 200, path);
+    assert.doesNotMatch(asset.headers.get('content-type') ?? '', /text\/html/, path);
+    await asset.arrayBuffer();
+  }
   for (const path of ['/pan/create', '/kejing', '/bifa', '/reference']) assert.ok(html.includes('href="' + path + '"'));
   assert.match(visible(html), /设置起课信息.*年命、行年/);
   const reference = await get('/reference');
@@ -63,8 +94,8 @@ test('homepage, navigation and all 20 public reference tables are available', as
 
 test('every frozen directory slug and number is served in order with case and source states', async () => {
   for (const [family, entries, unit, status] of [
-    ['kejing', keJingCatalog(), '课', '当前未加载专家研究内容'],
-    ['bifa', biFaCatalog(), '法', '尚未研究'],
+    ['kejing', frozenCatalog.lessons, '课', '当前未加载专家研究内容'],
+    ['bifa', frozenCatalog.laws, '法', '尚未研究'],
   ]) {
     const directory = await get('/' + family);
     let offset = -1;
