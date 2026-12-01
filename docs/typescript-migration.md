@@ -11,10 +11,12 @@ npm ci
 npm test
 npm run test:moon-palace
 npm run build
+npm run test:web
 npm start
 ```
 
-`npm run build:core` 单独编译 `src/core` 至 `dist/core`。通过 ESM
+`npm run build
+npm run test:web:core` 单独编译 `src/core` 至 `dist/core`。通过 ESM
 导入 `calculatePan` 可在进程内直接排盘。核心与页面之间没有网络调用。
 月宿查询接收现有的 manifest 与世纪分片，数据载入由调用方负责。
 `stablePanHash` 使用标准 Web Crypto SHA-256，支持 Node.js 22 和标准 Web 运行时。
@@ -39,9 +41,16 @@ npm start
 
 ## 迁移边界
 
-当前应用提供无状态排盘入口 `/` 和 `/pan/create`。旧运行入口、Composer、
-Artisan、Blade、Livewire、Filament 资产、旧 Vite 接线和 Pest 框架入口已退役。
-原古籍语料、独立测试预期、历史数据库迁移及天文交宫表继续保留。已被替代的 PHP 规则、事实类与对应单元测试已移除。旧页面适配器和页面测试仍供后续迁移参考，相关 PHP 运行依赖应在 php-final 参考目录解析。
+新版提供排盘（`/`、`/pan/create`）、课经（`/kejing`）、毕法（`/bifa`）和公共速查（`/reference`）。
+课经和毕法沿用原详情路径、编号及相邻条目导航。排盘沿用分钟精度及旧版人物查询参数。新排盘在浏览器内执行，网址不附带人物资料。
+人物资料默认不保存，可主动启用本地记忆或清除旧记录。
+Public 冻结目录没有随附可展示的结构化案例或对应完整原文。详情仅展示实际已有的资料，
+案例链接只使用目录中的公开数据，参考盘提示另校验案例身份及排盘输入。
+
+旧管理后台的登录、持久盘记录列表与编辑、扩展管理属于受保护功能。
+公开排盘复用计算能力，无需账号、数据库或后台。历史排盘表结构仍可供数据迁移参考。
+已替代的 PHP 页面适配器、测试和旧后台开发工具已退役，历史源码及测试由 `php-final` 保留。
+原古籍语料、独立测试预期及天文交宫表继续保留；PHP 导出脚本仅供冻结对照。
 
 ## Public 课经、毕法与速查
 
