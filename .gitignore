@@ -33,3 +33,4 @@ yarn-error.log
 /.vinext/
 /.next/
 /next-env.d.ts
+/.wrangler/
