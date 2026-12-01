@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.json && vinext build && npm run build:core",
     "dev": "vinext dev",
     "test": "npm run build:core && node --test tests/core/*.test.mjs",
+    "test:web": "node --test tests/web/*.test.mjs",
     "test:moon-palace": "node --test tests/Tools/moon_palace.test.mjs tests/Tools/moon_palace_table.test.mjs",
     "verify:moon-palace-table": "node tools/generate_moon_palace_boundaries.mjs --verify",
     "start": "vinext start"
