@@ -1,0 +1,116 @@
+import { notFound } from 'next/navigation';
+import { biFaCatalog, keJingCatalog } from '../src/core/index.js';
+
+type Family = 'kejing' | 'bifa';
+type Example = { label: string; source?: string; reason?: string };
+type Case = Example & {
+  datetime?: string; birth?: string; gender?: string; case_id?: string;
+  status?: string; people?: { role: string; birth_datetime: string; gender: string }[];
+};
+type Entry = {
+  number: number; slug: string; name: string; summary: string; implemented: boolean; researched?: boolean;
+  gua?: string | null; guaSymbol?: string | null;
+  original: { status: string; heading: string | null; content: string | null };
+  daquanCases: Case[]; otherCases?: Case[]; generatedCases?: Case[]; referenceOnlyCases?: Case[];
+  daquanExamples?: Example[]; otherExamples?: Example[];
+};
+const families = {
+  kejing: { title: '课经', unit: '课', getEntries: keJingCatalog },
+  bifa: { title: '毕法', unit: '法', getEntries: biFaCatalog },
+};
+
+function entryPath(family: Family, entry: Entry) {
+  return '/' + family + '/' + entry.slug;
+}
+
+function status(family: Family, entry: Entry) {
+  if (entry.implemented) return '已实现';
+  if (family === 'kejing') return '未实现';
+  return entry.researched ? '已研究 · 未实现' : '尚未研究';
+}
+
+export function KnowledgeIndex({ family }: { family: Family }) {
+  const { title, unit, getEntries } = families[family];
+  return <>
+    <h1>{title}</h1>
+    <ul className="directory">{getEntries().map(entry => <li key={entry.slug}>
+      <a href={entryPath(family, entry)}><span className="muted">第 {entry.number} {unit}</span><strong>{entry.name}</strong>
+        <span className="muted">{status(family, entry)}</span></a>
+    </li>)}</ul>
+  </>;
+}
+
+function casePath(example: Case, family: Family) {
+  const { datetime, birth, gender } = example;
+  if (!datetime || !birth || !gender || (family === 'bifa' && example.status !== 'executable')) return null;
+  if (example.status === 'reference_only' && !example.case_id) return null;
+  const query = new URLSearchParams({ datetime, birth, gender });
+  example.people?.forEach((person, i) => {
+    for (const key of ['role', 'birth_datetime', 'gender'] as const) query.set(`people[${i}][${key}]`, person[key]);
+  });
+  if (example.status === 'reference_only' && example.case_id) query.set('reference_case', example.case_id);
+  return '/pan/create?' + query;
+}
+
+function ExampleGroup({ title, cases, examples, family }: { title: string; cases: Case[]; examples: Example[]; family: Family }) {
+  if (!cases.length && !examples.length) return null;
+  return <section className="panel"><h2>{title}</h2>
+    {cases.map((example, index) => {
+      const href = casePath(example, family);
+      return <div className="inset" key={index}>
+        <h3>{example.label}</h3>
+        {example.status === 'reference_only' && <p>原文参考盘 · 尚未完整复现</p>}
+        {example.reason && <p>{example.reason}</p>}
+        {href && <a href={href}>打开案例盘</a>}
+      </div>;
+    })}
+    {examples.map((example, index) => <div className="inset" key={index}><h3>{example.label}</h3>
+      {example.source && <p>{example.source}</p>}{example.reason && <p>{example.reason}</p>}</div>)}
+  </section>;
+}
+
+export function findPublicReferenceCase(query: Record<string, string | string[] | undefined>, people: NonNullable<Case['people']>) {
+  if (typeof query.reference_case !== 'string' || !query.reference_case) return undefined;
+  const signature = (rows: NonNullable<Case['people']>) => rows.map(row =>
+    JSON.stringify([row.role, row.birth_datetime, row.gender])).sort().join('\n');
+  for (const entry of keJingCatalog() as Entry[]) {
+    const match = [...entry.daquanCases, ...entry.otherCases ?? []].find(example =>
+      example.status === 'reference_only' && example.case_id === query.reference_case &&
+      example.datetime === query.datetime && example.birth === query.birth && example.gender === query.gender &&
+      signature(example.people ?? []) === signature(people));
+    if (match) return { name: entry.name, href: entryPath('kejing', entry), label: match.label };
+  }
+}
+
+export async function KnowledgeDetail({ family, slug }: { family: Family; slug: string }) {
+  const { title, unit, getEntries } = families[family];
+  const entries: Entry[] = getEntries();
+  const index = entries.findIndex(entry => entry.slug === slug);
+  if (index === -1) notFound();
+  const entry = entries[index];
+  const previous = entries[index - 1];
+  const next = entries[index + 1];
+  return <article className="reading">
+    <a href={'/' + family}>返回{title}目录</a>
+    <section className="panel"><h1>第 {entry.number} {unit} · {entry.name} {entry.guaSymbol}</h1>
+      <p className="muted">{status(family, entry)}</p>
+      {entry.gua && <p>配卦 · {entry.gua}</p>}
+      {entry.summary && <p>{entry.summary}</p>}
+      {family === 'kejing' && entry.original.status === 'missing' && <p>当前未加载专家研究内容。</p>}
+    </section>
+    <section className="panel"><h2>{family === 'kejing' ? '《六壬大全》原文' : '古籍原文'}</h2>
+      {entry.original.status === 'missing' ? <p>当前公开资料尚未收录原文。</p> : <>
+        <h3>{entry.original.heading}</h3>
+        {entry.original.status === 'excerpt' && <p>现存正文整理或摘录。</p>}
+        <div className="source-text">{entry.original.content}</div>
+      </>}
+    </section>
+    <ExampleGroup title="正文课例" cases={entry.daquanCases} examples={entry.daquanExamples ?? []} family={family} />
+    <ExampleGroup title="参考盘与旁证" cases={entry.otherCases ?? entry.referenceOnlyCases ?? []} examples={entry.otherExamples ?? []} family={family} />
+    <ExampleGroup title="程序验证课例" cases={entry.generatedCases ?? []} examples={[]} family={family} />
+    <nav className="pagination" aria-label="相邻条目">
+      {previous && <a href={entryPath(family, previous)}>上一篇 · {previous.name}</a>}
+      {next && <a href={entryPath(family, next)}>下一篇 · {next.name}</a>}
+    </nav>
+  </article>;
+}
