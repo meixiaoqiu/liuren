@@ -24,20 +24,44 @@ export function PanResult({ pan }: { pan: ReturnType<typeof withPeople> }) {
   const relations = [pan.wuxingShengke0, pan.wuxingShengke1, pan.wuxingShengke2, pan.wuxingShengke3];
   const head = xunHead(sexagenaryDayIndex(pan)!);
   const period = seasonalPeriod(pan.calculationTime);
+  const querent = pan.context.people.find(person => person.role === 'querent');
   const dun = (branch: number) => stems[mod(branch - head, 12)];
   const riding = (branch: number) => generals[pan.tianjiang[pan.tianpan.indexOf(branch)]];
   return <article className="result">
     <section className="panel">
-      <h2>盘面</h2>
-      <p className="pillars">{pan.sizhu}</p>
-      <p>{pan.calculationTime} · 北京时间</p>
+      <h2 className="sr-only">盘面</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><p className="pillars">{pan.sizhu}</p><p className="muted">{pan.calculationTime} · 北京时间
+          {querent && <> · 年命{branches[querent.nianming]} · 行年{stems[querent.xingnian_gan]}{branches[querent.xingnian]}</>}</p></div>
+        <div className="pan-block bg-primary/10 px-5 py-3 text-center"><span className="block text-xs tracking-widest">月将</span><strong className="text-2xl text-primary">{branches[pan.yuejiang]}</strong></div>
+      </div>
+    </section>
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <section className="panel"><h2>三传</h2><p className="muted">{methods[pan.jiuzongmen]}</p>
+        {transmissions.map(([branch, general, stem, relation], index) => <div key={index} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 py-4 text-center">
+          <div><small>{stages[index]}</small><small className="muted">{kin[relation + 2]}</small></div>
+          <div><span className="pan-general">{generals[general]}</span><div className="pan-sign"><small>{stems[stem]}</small><strong>{branches[branch]}</strong><small>{elements[branchElements[branch]]} · {states[mod(branchElements[branch] - period.wang, 5)]}</small></div></div>
+        </div>)}
+      </section>
+      <section className="panel"><h2>四课</h2><p className="muted">从右至左为一至四课</p>
+        <div className="lesson-columns">{lessons.map((lesson, index) => {
+          const [lower, upper] = pan.sike.slice(index * 2, index * 2 + 2);
+          return <div className="pan-block lesson-column" key={lesson} style={{ gridColumn: 4 - index, gridRow: 1 }}>
+            <small>{lesson}</small><span className="pan-general">{riding(upper)}</span>
+            <div className="pan-sign"><small>{dun(upper)}</small><strong>{branches[upper]}</strong><small>{elements[branchElements[upper]]}</small></div>
+            <span className="badge badge-soft badge-primary my-3">{relations[index][0] === 0 ? '不生不克' : relations[index][1]}</span>
+            <span className="pan-general">{riding(index === 0 ? stemLodgings[lower] : lower)}</span>
+            <div className="pan-sign"><span/><strong>{index === 0 ? stems[lower] : branches[lower]}</strong><small>{elements[index === 0 ? stemElements[lower] : branchElements[lower]]}</small></div>
+          </div>;
+        })}</div>
+      </section>
+    </div>
+    <section className="panel" id="pan-people"><h2>年命行年</h2>
       <dl className="facts">
-        <div><dt>月将</dt><dd>{branches[pan.yuejiang]}</dd></div>
         <div><dt>贵人</dt><dd>{pan.guirenPeriod === 'day' ? '昼贵' : '夜贵'} · {pan.shunni === 1 ? '顺行' : '逆行'}</dd></div>
         <div><dt>月令</dt><dd>{period.name} · {elements[period.wang]}旺 · {elements[period.xiang]}相</dd></div>
         <div><dt>旬空</dt><dd>{branches[mod(head + 10, 12)]}{branches[mod(head + 11, 12)]}</dd></div>
       </dl>
-      <h3>年命行年</h3>
       <div className="scroll"><table><thead><tr><th>人物</th><th>性别</th><th>年命</th><th>行年</th></tr></thead>
         <tbody>{pan.context.people.map((person, index) => <tr key={index}>
           <th scope="row">{person.role === 'querent' ? '占者' : roles[person.role]}</th>
@@ -45,31 +69,14 @@ export function PanResult({ pan }: { pan: ReturnType<typeof withPeople> }) {
           <td>{stems[person.xingnian_gan]}{branches[person.xingnian]}</td>
         </tr>)}</tbody></table></div>
     </section>
-    <section className="panel"><h2>三传</h2><p>{methods[pan.jiuzongmen]}</p>
-      <div className="scroll"><table><thead><tr><th>传</th><th>支神</th><th>天将</th><th>旬遁</th><th>六亲</th><th>旺衰</th></tr></thead>
-        <tbody>{transmissions.map(([branch, general, stem, relation], index) => <tr key={index}>
-          <th scope="row">{stages[index]}</th><td>{branches[branch]}</td><td>{generals[general]}</td>
-          <td>{stems[stem]}</td><td>{kin[relation + 2]}</td><td>{states[mod(branchElements[branch] - period.wang, 5)]}</td>
-        </tr>)}</tbody></table></div>
-      <h3>四课</h3>
-      <div className="scroll"><table><thead><tr><th>课</th><th>下神</th><th>上神</th><th>下神天将</th><th>上神天将</th><th>生克</th></tr></thead>
-        <tbody>{lessons.map((lesson, index) => {
-          const [lower, upper] = pan.sike.slice(index * 2, index * 2 + 2);
-          return <tr key={lesson}><th scope="row">{lesson}</th>
-            <td>{index === 0 ? stems[lower] : branches[lower]}{elements[index === 0 ? stemElements[lower] : branchElements[lower]]}</td>
-            <td>{dun(upper)}{branches[upper]}{elements[branchElements[upper]]}</td>
-            <td>{riding(index === 0 ? stemLodgings[lower] : lower)}</td><td>{riding(upper)}</td>
-            <td>{relations[index][0] === 0 ? '不生不克' : relations[index][1]}</td>
-          </tr>;
-        })}</tbody></table></div>
-    </section>
     <section className="panel"><h2>天地盘</h2>
-      <div className="palaces">
-        <div className="palace-center"><p>天盘在上 · 地盘在下</p><p>{pan.shunni === 1 ? '天将顺布' : '天将逆布'}</p></div>
-        {pan.tianpan.map((branch, ground) => <div className="palace" key={ground} style={{ gridArea: palacePositions[ground] }}>
-          <span className="palace-general">{generals[pan.tianjiang[ground]]}</span>
-          <div><small>{dun(branch)}</small> <strong>{branches[branch]}</strong> <small>{elements[branchElements[branch]]}</small></div>
-          <span className="palace-ground" aria-label={'地盘' + branches[ground]}>{branches[ground]}</span>
+      <p className="muted">十二宫位 · 天盘在上，地盘在下</p>
+      <div className="pan-board">
+        <div className="pan-center"><p className="pillars">{pan.sizhu}</p><p>{pan.shunni === 1 ? '天将顺布' : '天将逆布'}</p></div>
+        {pan.tianpan.map((branch, ground) => <div className="pan-palace" key={ground} style={{ gridArea: palacePositions[ground] }}>
+          <span className="pan-ground" aria-label={'地盘' + branches[ground]}>{branches[ground]}</span>
+          <span className="pan-general relative">{generals[pan.tianjiang[ground]]}</span>
+          <div className="pan-sign relative"><small>{dun(branch)}</small><strong>{branches[branch]}</strong><small>{elements[branchElements[branch]]}</small></div>
         </div>)}
       </div>
       <details><summary>查看顺逆布将对照</summary>

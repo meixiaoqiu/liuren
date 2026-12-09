@@ -82,8 +82,9 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
     people: rows.map(({ role, birth_datetime, gender }) => ({ role, birth_datetime, gender })) };
   const error = outcome ? outcome.error : initialError;
   return <div className="workspace">
-    <section className="panel">
+    <section className="panel pan-mobile-edge">
       <h2>设置起课信息</h2>
+      <p className="muted">输入起课时间、出生时间与性别，自动推算年命行年。</p>
       <form method="post" onSubmit={event => {
         event.preventDefault();
         if (location.search) history.replaceState(null, '', location.pathname);
@@ -121,7 +122,7 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
         }} />在此浏览器记住人物资料</label>
         {hasStoredInputs && <button type="button" className="secondary" onClick={clearSavedInputs}>清除已保存资料</button>}
         {storageNotice && <p role="status">{storageNotice}</p>}
-        <button type="submit" disabled={!ready}>立即排盘</button>
+        <button className="btn btn-primary w-full" type="submit" disabled={!ready}>立即排盘</button>
       </form>
       <p className="muted">年命、行年将在排盘后显示。</p>
       {error && <p className="error" role="alert">{error}</p>}

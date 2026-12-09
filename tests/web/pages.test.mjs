@@ -59,7 +59,7 @@ after(async () => {
   }
   if (workerState) {
     assert.equal(dirname(await realpath(workerState)), await realpath(tmpdir()));
-    await rm(workerState, { recursive: true });
+    await rm(workerState, { recursive: true, maxRetries: 8, retryDelay: 100 });
   }
 });
 
@@ -106,7 +106,8 @@ test('every frozen directory slug and number is served in order with case and so
       offset = nextOffset;
       const page = await get(path);
       const text = visible(page);
-      assert.ok(text.includes('第 ' + entry.number + ' ' + unit + ' · ' + entry.name), path);
+      assert.ok(text.includes('第 ' + entry.number + ' ' + unit + ' · ' + (family === 'kejing' ? '课经' : '毕法') + '体系'), path);
+      assert.ok(page.includes('<h1>' + entry.name), path);
       assert.ok(text.includes(status), path);
       assert.ok(text.includes('当前公开资料尚未收录原文'), path);
       assert.doesNotMatch(text, /打开案例盘|打开完整研究记录/);

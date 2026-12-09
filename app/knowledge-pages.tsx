@@ -33,8 +33,9 @@ export function KnowledgeIndex({ family }: { family: Family }) {
   const { title, unit, getEntries } = families[family];
   return <>
     <h1>{title}</h1>
-    <ul className="directory">{getEntries().map(entry => <li key={entry.slug}>
+    <ul className="directory">{getEntries().map((entry: Entry) => <li key={entry.slug}>
       <a href={entryPath(family, entry)}><span className="muted">第 {entry.number} {unit}</span><strong>{entry.name}</strong>
+        {entry.guaSymbol && <span className="order-first text-4xl leading-none text-primary" aria-label={entry.gua + '卦'}>{entry.guaSymbol}</span>}
         <span className="muted">{status(family, entry)}</span></a>
     </li>)}</ul>
   </>;
@@ -91,15 +92,18 @@ export async function KnowledgeDetail({ family, slug }: { family: Family; slug: 
   const previous = entries[index - 1];
   const next = entries[index + 1];
   return <article className="reading">
-    <a href={'/' + family}>返回{title}目录</a>
-    <section className="panel"><h1>第 {entry.number} {unit} · {entry.name} {entry.guaSymbol}</h1>
-      <p className="muted">{status(family, entry)}</p>
+    <a className="knowledge-back" href={'/' + family}>← 返回{title}目录</a>
+    <header className="knowledge-heading">
+      <p className="muted">第 {entry.number} {unit} · {title}体系</p>
+      <h1>{entry.name} {entry.guaSymbol}</h1>
+      <span className="badge badge-soft badge-primary">{status(family, entry)}</span>
       {entry.gua && <p>配卦 · {entry.gua}</p>}
       {entry.summary && <p>{entry.summary}</p>}
-      {family === 'kejing' && entry.original.status === 'missing' && <p>当前未加载专家研究内容。</p>}
-    </section>
+    </header>
     <section className="panel"><h2>{family === 'kejing' ? '《六壬大全》原文' : '古籍原文'}</h2>
-      {entry.original.status === 'missing' ? <p>当前公开资料尚未收录原文。</p> : <>
+      {entry.original.status === 'missing' ? <div className="alert alert-soft alert-info">
+        <div>当前公开资料尚未收录原文。{family === 'kejing' && <span className="block">当前未加载专家研究内容。</span>}</div>
+      </div> : <>
         <h3>{entry.original.heading}</h3>
         {entry.original.status === 'excerpt' && <p>现存正文整理或摘录。</p>}
         <div className="source-text">{entry.original.content}</div>
