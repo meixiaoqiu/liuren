@@ -94,7 +94,7 @@ test('homepage, navigation and all 20 public reference tables are available', as
 
 test('every frozen directory slug and number is served in order with case and source states', async () => {
   for (const [family, entries, unit, status] of [
-    ['kejing', frozenCatalog.lessons, '课', '当前未加载专家研究内容'],
+    ['kejing', frozenCatalog.lessons, '课', '当前未加载专家插件'],
     ['bifa', frozenCatalog.laws, '法', '尚未研究'],
   ]) {
     const directory = await get('/' + family);

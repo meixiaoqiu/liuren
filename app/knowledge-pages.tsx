@@ -104,7 +104,11 @@ export async function KnowledgeDetail({ family, slug }: { family: Family; slug: 
     </header>
     <section className="panel"><h2>{family === 'kejing' ? '《六壬大全》原文' : '古籍原文'}</h2>
       {entry.original.status === 'missing' ? <div className="alert alert-soft alert-info">
-        <div>当前公开资料尚未收录原文。{family === 'kejing' && <span className="block">当前未加载专家研究内容。</span>}</div>
+        {entry.implemented
+          ? '本条规则已实现，原文尚未公开。'
+          : !knowledge.integrated && family === 'kejing'
+            ? '当前公开资料尚未收录原文。当前未加载专家插件。'
+            : '当前公开资料尚未收录原文。'}
       </div> : <>
         <h3>{entry.original.heading}</h3>
         {entry.original.status === 'excerpt' && <p>现存正文整理或摘录。</p>}
