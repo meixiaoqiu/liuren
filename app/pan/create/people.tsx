@@ -3,11 +3,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { resolvePan, roles, type Inputs, type Person } from './people-input.js';
 import { PanResult } from './result.js';
+import { evaluateKeJing, evaluateBiFa } from '../../../src/core/index.js';
+import { displayPan, displayRules } from './presentation.js';
 
 const storageKey = 'liuren.pan.inputs.v1';
 type Row = Person & { id: number };
+type Outcome = { pan?: ReturnType<typeof displayPan>; rules?: ReturnType<typeof displayRules>; error?: string };
 
-export function PanForm({ initial, fromQuery, initialError, children }: { initial: Inputs; fromQuery: boolean; initialError: string; children: ReactNode }) {
+export function PanForm({ initial, fromQuery, initialError, children, integrated }: { initial: Inputs; fromQuery: boolean; initialError: string; children: ReactNode; integrated: boolean }) {
   const [datetime, setDatetime] = useState(initial.datetime);
   const [birth, setBirth] = useState(initial.birthDatetime);
   const [gender, setGender] = useState(initial.gender);
@@ -16,7 +19,8 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
 
   const [ready, setReady] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [outcome, setOutcome] = useState<ReturnType<typeof resolvePan>>();
+  const [outcome, setOutcome] = useState<Outcome>();
+  const [submitting, setSubmitting] = useState(false);
   const [storageNotice, setStorageNotice] = useState('');
   const [hasStoredInputs, setHasStoredInputs] = useState(false);
 
@@ -85,10 +89,25 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
     <section className="panel pan-mobile-edge">
       <h2>设置起课信息</h2>
       <p className="muted">输入起课时间、出生时间与性别，自动推算年命行年。</p>
-      <form method="post" onSubmit={event => {
+      <form method="post" onSubmit={async event => {
         event.preventDefault();
+        if (!ready || submitting) return;
         if (location.search) history.replaceState(null, '', location.pathname);
-        setOutcome(resolvePan(inputs));
+        if (!integrated) {
+          const { pan, error } = resolvePan(inputs);
+          setOutcome(pan ? { pan: displayPan(pan), rules: displayRules({ kejing: evaluateKeJing(pan), bifa: evaluateBiFa(pan) }) } : { error });
+          return;
+        }
+        setSubmitting(true);
+        try {
+          const response = await fetch('/api/pan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(inputs) });
+          setOutcome(await response.json() as Outcome);
+        } catch {
+          setOutcome({ error: '暂时无法排盘，请稍后重试。' });
+        } finally {
+          setSubmitting(false);
+        }
       }}>
         <label>起课时间<input type="datetime-local" value={datetime} onChange={event => update({ datetime: event.target.value })} required /></label>
         <label>占者出生时间<input type="datetime-local" value={birth} onChange={event => update({ birthDatetime: event.target.value })} required /></label>
@@ -113,7 +132,7 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
             setNextId(nextId + 1);
           }}>添加相关人物</button>
         </fieldset>
-        <p className="muted">使用北京时间。新排盘在此浏览器计算，网址不含本次录入的资料。旧排盘链接可能含有个人资料。</p>
+        <p className="muted">使用北京时间。{integrated ? '起课资料仅提交本站用于本次计算，网址不含本次录入的资料。' : '新排盘在此浏览器计算，网址不含本次录入的资料。'}旧排盘链接可能含有个人资料。</p>
         <label className="remember"><input type="checkbox" checked={remember} onChange={event => {
           const enabled = event.target.checked;
           setRemember(enabled);
@@ -122,11 +141,11 @@ export function PanForm({ initial, fromQuery, initialError, children }: { initia
         }} />在此浏览器记住人物资料</label>
         {hasStoredInputs && <button type="button" className="secondary" onClick={clearSavedInputs}>清除已保存资料</button>}
         {storageNotice && <p role="status">{storageNotice}</p>}
-        <button className="btn btn-primary w-full" type="submit" disabled={!ready}>立即排盘</button>
+        <button className="btn btn-primary w-full" type="submit" disabled={!ready || submitting}>{submitting ? '正在排盘' : '立即排盘'}</button>
       </form>
       <p className="muted">年命、行年将在排盘后显示。</p>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
-    {outcome?.pan ? <PanResult pan={outcome.pan} /> : outcome ? <section className="panel empty"><h2>盘面</h2><p>修正录入资料后重新排盘。</p></section> : children}
+    {outcome?.pan && outcome.rules ? <PanResult pan={outcome.pan} rules={outcome.rules} integrated={integrated} /> : outcome ? <section className="panel empty"><h2>盘面</h2><p>修正录入资料后重新排盘。</p></section> : children}
   </div>;
 }

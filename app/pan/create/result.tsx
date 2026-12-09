@@ -1,4 +1,5 @@
-import { branches, elements, evaluateBiFa, evaluateKeJing, generals, methods, seasonalPeriod, sexagenaryDayIndex, stems, withPeople } from '../../../src/core/index.js';
+import { branches, elements, generals, methods, seasonalPeriod, sexagenaryDayIndex, stems } from '../../../src/core/index.js';
+import type { displayPan, displayRules } from './presentation.js';
 import { branchElements, mod, stemElements, stemLodgings } from '../../../src/core/correspondences.js';
 import { xunHead } from '../../../src/core/pan.js';
 import { CalculationEvidence, RuleEvidence } from './evidence.js';
@@ -10,12 +11,10 @@ const lessons = ['一课', '二课', '三课', '四课'];
 const states = ['旺', '相', '死', '囚', '休'];
 // Clockwise ground positions from the frozen page, starting with 子.
 const palacePositions = ['4 / 3', '4 / 2', '4 / 1', '3 / 1', '2 / 1', '1 / 1', '1 / 2', '1 / 3', '1 / 4', '2 / 4', '3 / 4', '4 / 4'];
-const hiddenMatches = new Set(['sanchuan.tianpan_shunchuan']);
-
-export function PanResult({ pan }: { pan: ReturnType<typeof withPeople> }) {
-  const { matches, coverageNotices, notEvaluated } = evaluateKeJing(pan);
-  const visibleMatches = matches.filter(match => !hiddenMatches.has(match.code));
-  const biFa = evaluateBiFa(pan);
+export function PanResult({ pan, rules, integrated = false }: {
+  pan: ReturnType<typeof displayPan>; rules: ReturnType<typeof displayRules>; integrated?: boolean;
+}) {
+  const { matches: visibleMatches, coverageNotices, notEvaluated, bifa } = rules;
   const transmissions = [
     [pan.sanchuan0, pan.sanchuan0tianjiang, pan.xundun0, pan.liuqin0],
     [pan.sanchuan1, pan.sanchuan1tianjiang, pan.xundun1, pan.liuqin1],
@@ -89,19 +88,25 @@ export function PanResult({ pan }: { pan: ReturnType<typeof withPeople> }) {
     </section>
     <section className="panel" id="kejing-results"><h2>解盘信息</h2><h3>课经命中</h3>
       {!visibleMatches.length && <p>本盘没有命中已实现的课经规则。</p>}
-      {visibleMatches.sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)).map(match => <section className="inset" key={match.code}>
+      {(integrated ? visibleMatches : [...visibleMatches].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))).map((match, index) => <section className="inset" key={index}>
         <h4>{match.name} {match.guaSymbol}</h4>
         <p>{match.description}</p>
         {match.xiang && <blockquote>{match.xiang}</blockquote>}
         <RuleEvidence evidence={match.evidence} />
+        {match.details.map((detail, i) => <p key={i}>{detail}</p>)}
         {'candidates' in match.evidence && <a href="#shehai-evidence">查看涉害裁决</a>}
       </section>)}
       {coverageNotices.map(notice => <p key={notice} className="muted">{notice}</p>)}
-      {notEvaluated.map(rule => <p key={rule.code}>{rule.name} · {rule.notice}</p>)}
+      {notEvaluated.map((rule, index) => <p key={index}>{rule.name} · {rule.notice}</p>)}
     </section>
     <CalculationEvidence pan={pan} />
     <section className="panel"><h2>毕法</h2>
-      {biFa.length === 0 && <p>当前公开版尚无可自动判定的毕法规则。</p>}
+      {bifa.length === 0 && <p>{integrated ? '本盘没有命中已实现的毕法规则。' : '当前公开版尚无可自动判定的毕法规则。'}</p>}
+      {bifa.map((hit, index) => <section className="inset" key={index}>
+        <h3>{hit.name}</h3>
+        {hit.details.map((detail, i) => <p key={i}>{detail}</p>)}
+        {hit.pending && <p>人物资料不足，部分条件尚待评估。</p>}
+      </section>)}
       <a href="/bifa">浏览毕法目录</a>
     </section>
   </article>;

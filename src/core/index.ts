@@ -7,3 +7,4 @@ export { clashOf, breakOf, liuhePair, haiPair, sanheTriple, shareSanheGroup } fr
 export { PanFacts, type PanData } from './pan-facts.js';
 export { biFaCatalog, keJingCatalog, keJingRuleDefinitions, quickReference } from './knowledge.js';
 export { evaluateBiFa, evaluateKeJing } from './knowledge-rules.js';
+export { createKnowledgeRegistry, type BiFaHit, type KnowledgePlugin, type KnowledgeContribution, type PublicKnowledgeCase } from './knowledge-plugin.js';

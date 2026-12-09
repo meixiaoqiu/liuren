@@ -2,6 +2,8 @@ import { findPublicReferenceCase } from '../../knowledge-pages.js';
 import { PanForm } from './people.js';
 import { isGender, readPeople, resolvePan, type Query } from './people-input.js';
 import { PanResult } from './result.js';
+import { displayPan, displayRules } from './presentation.js';
+import knowledge from '../../knowledge-default.js';
 
 const defaultBirth = '1986-08-01T00:00';
 
@@ -25,13 +27,13 @@ export default async function PanPage({ searchParams }: { searchParams: Promise<
   const reference = pan && findPublicReferenceCase(query, people);
   return <div className="pan-page">
     <h1 className="sr-only">大六壬排盘</h1>
-    <PanForm initial={{ ...initial, gender: isGender(gender) ? gender : 'male' }} fromQuery={query.datetime !== undefined} initialError={error}>
+    <PanForm initial={{ ...initial, gender: isGender(gender) ? gender : 'male' }} fromQuery={query.datetime !== undefined} initialError={error} integrated={knowledge.integrated}>
       {pan ? <div className="result">
         {reference && <aside className="panel">
           <p>原文参考盘 · 尚未完整复现</p>
           <a href={reference.href}>{reference.name} · {reference.label}</a>
         </aside>}
-        <PanResult pan={pan} />
+        <PanResult pan={displayPan(pan)} rules={displayRules(knowledge.evaluate(pan), knowledge.integrated ? knowledge : undefined)} integrated={knowledge.integrated} />
       </div> : <section className="panel grid min-h-96 place-items-center text-center">
         <div className="max-w-sm">
           <span aria-hidden="true" className="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-primary/10 text-2xl text-primary">课</span>

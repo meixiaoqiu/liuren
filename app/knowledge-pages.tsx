@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { biFaCatalog, keJingCatalog } from '../src/core/index.js';
+import knowledge from './knowledge-default.js';
 
 type Family = 'kejing' | 'bifa';
 type Example = { label: string; source?: string; reason?: string };
@@ -13,10 +13,11 @@ type Entry = {
   original: { status: string; heading: string | null; content: string | null };
   daquanCases: Case[]; otherCases?: Case[]; generatedCases?: Case[]; referenceOnlyCases?: Case[];
   daquanExamples?: Example[]; otherExamples?: Example[];
+  contributedCases?: Case[]; contributedExamples?: Example[];
 };
 const families = {
-  kejing: { title: '课经', unit: '课', getEntries: keJingCatalog },
-  bifa: { title: '毕法', unit: '法', getEntries: biFaCatalog },
+  kejing: { title: '课经', unit: '课', getEntries: knowledge.keJingCatalog },
+  bifa: { title: '毕法', unit: '法', getEntries: knowledge.biFaCatalog },
 };
 
 function entryPath(family: Family, entry: Entry) {
@@ -60,6 +61,7 @@ function ExampleGroup({ title, cases, examples, family }: { title: string; cases
       const href = casePath(example, family);
       return <div className="inset" key={index}>
         <h3>{example.label}</h3>
+        {example.source && <p>{example.source}</p>}
         {example.status === 'reference_only' && <p>原文参考盘 · 尚未完整复现</p>}
         {example.reason && <p>{example.reason}</p>}
         {href && <a href={href}>打开案例盘</a>}
@@ -74,8 +76,8 @@ export function findPublicReferenceCase(query: Record<string, string | string[] 
   if (typeof query.reference_case !== 'string' || !query.reference_case) return undefined;
   const signature = (rows: NonNullable<Case['people']>) => rows.map(row =>
     JSON.stringify([row.role, row.birth_datetime, row.gender])).sort().join('\n');
-  for (const entry of keJingCatalog() as Entry[]) {
-    const match = [...entry.daquanCases, ...entry.otherCases ?? []].find(example =>
+  for (const entry of knowledge.keJingCatalog() as Entry[]) {
+    const match = [...entry.daquanCases, ...entry.otherCases ?? [], ...entry.contributedCases ?? []].find(example =>
       example.status === 'reference_only' && example.case_id === query.reference_case &&
       example.datetime === query.datetime && example.birth === query.birth && example.gender === query.gender &&
       signature(example.people ?? []) === signature(people));
@@ -112,6 +114,7 @@ export async function KnowledgeDetail({ family, slug }: { family: Family; slug: 
     <ExampleGroup title="正文课例" cases={entry.daquanCases} examples={entry.daquanExamples ?? []} family={family} />
     <ExampleGroup title="参考盘与旁证" cases={entry.otherCases ?? entry.referenceOnlyCases ?? []} examples={entry.otherExamples ?? []} family={family} />
     <ExampleGroup title="程序验证课例" cases={entry.generatedCases ?? []} examples={[]} family={family} />
+    <ExampleGroup title="古籍课例" cases={entry.contributedCases ?? []} examples={entry.contributedExamples ?? []} family={family} />
     <nav className="pagination" aria-label="相邻条目">
       {previous && <a href={entryPath(family, previous)}>上一篇 · {previous.name}</a>}
       {next && <a href={entryPath(family, next)}>下一篇 · {next.name}</a>}
