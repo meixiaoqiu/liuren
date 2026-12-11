@@ -1,16 +1,20 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { resolvePan, roles, type Inputs, type Person } from './people-input.js';
 import { PanResult } from './result.js';
 import { evaluateKeJing, evaluateBiFa } from '../../../src/core/index.js';
 import { displayPan, displayRules } from './presentation.js';
+import { QuestionSidebar } from './question-sidebar.js';
+import { OwnerReports } from './owner-reports.js';
 
 const storageKey = 'liuren.pan.inputs.v1';
 type Row = Person & { id: number };
 type Outcome = { pan?: ReturnType<typeof displayPan>; rules?: ReturnType<typeof displayRules>; error?: string };
 
-export function PanForm({ initial, fromQuery, initialError, children, integrated }: { initial: Inputs; fromQuery: boolean; initialError: string; children: ReactNode; integrated: boolean }) {
+export function PanForm({ initial, fromQuery, initialError, initialChart, replay, children, integrated }: {
+  initial: Inputs; fromQuery: boolean; initialError: string; initialChart?: Outcome; replay: boolean; children: ReactNode; integrated: boolean;
+}) {
   const [datetime, setDatetime] = useState(initial.datetime);
   const [birth, setBirth] = useState(initial.birthDatetime);
   const [gender, setGender] = useState(initial.gender);
@@ -20,6 +24,10 @@ export function PanForm({ initial, fromQuery, initialError, children, integrated
   const [ready, setReady] = useState(false);
   const [remember, setRemember] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
+  const [capturedInputs, setCapturedInputs] = useState<Inputs | undefined>(!replay && initialChart ? initial : undefined);
+  const [calculation, setCalculation] = useState(0);
+  const currentCalculation = useRef(0);
+  const [reportPanKey, setReportPanKey] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [storageNotice, setStorageNotice] = useState('');
   const [hasStoredInputs, setHasStoredInputs] = useState(false);
@@ -85,13 +93,18 @@ export function PanForm({ initial, fromQuery, initialError, children, integrated
   const inputs = { datetime, birthDatetime: birth, gender,
     people: rows.map(({ role, birth_datetime, gender }) => ({ role, birth_datetime, gender })) };
   const error = outcome ? outcome.error : initialError;
+  const chart = outcome ?? initialChart;
   return <div className="workspace">
-    <section className="panel pan-mobile-edge">
+    <aside className="panel pan-mobile-edge lg:sticky lg:top-6" aria-label="起课设置">
       <h2>设置起课信息</h2>
       <p className="muted">输入起课时间、出生时间与性别，自动推算年命行年。</p>
       <form method="post" onSubmit={async event => {
         event.preventDefault();
         if (!ready || submitting) return;
+        setCapturedInputs(inputs);
+        currentCalculation.current += 1;
+        setCalculation(currentCalculation.current);
+        setReportPanKey(undefined);
         if (location.search) history.replaceState(null, '', location.pathname);
         if (!integrated) {
           const { pan, error } = resolvePan(inputs);
@@ -111,21 +124,29 @@ export function PanForm({ initial, fromQuery, initialError, children, integrated
       }}>
         <label>起课时间<input type="datetime-local" value={datetime} onChange={event => update({ datetime: event.target.value })} required /></label>
         <label>占者出生时间<input type="datetime-local" value={birth} onChange={event => update({ birthDatetime: event.target.value })} required /></label>
-        <label>占者性别<select value={gender} onChange={event => update({ gender: event.target.value })}>
-          <option value="male">男</option><option value="female">女</option>
-        </select></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label>占者性别<select value={gender} onChange={event => update({ gender: event.target.value })}>
+            <option value="male">男</option><option value="female">女</option>
+          </select></label>
+          <p className="self-end pb-1 text-sm leading-6 text-base-content/55">年命、行年将在排盘后自动显示。</p>
+        </div>
         <fieldset><legend>相关人物</legend>
-          {rows.map(person => <div className="person-row" key={person.id}>
-            <label>关系<select value={person.role} onChange={event => changePerson(person.id, { role: event.target.value })}>
-              {Object.entries(roles).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-            </select></label>
+          {rows.map(person => <div className="mb-3 rounded-lg border border-base-300/80 bg-base-100 p-3" key={person.id}>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-base-content/70">相关人物</span>
+              <button type="button" className="btn btn-ghost btn-xs text-base-content/55 hover:text-error" onClick={() => update({}, rows.filter(row => row.id !== person.id))}>移除</button>
+            </div>
+            <div className="my-2 grid grid-cols-2 gap-3">
+              <label>关系<select value={person.role} onChange={event => changePerson(person.id, { role: event.target.value })}>
+                {Object.entries(roles).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              </select></label>
+              <label>性别<select value={person.gender} onChange={event => changePerson(person.id, { gender: event.target.value })}>
+                <option value="male">男</option><option value="female">女</option>
+              </select></label>
+            </div>
             <label>出生时间<input type="datetime-local" value={person.birth_datetime} onChange={event => changePerson(person.id, { birth_datetime: event.target.value })} required /></label>
-            <label>性别<select value={person.gender} onChange={event => changePerson(person.id, { gender: event.target.value })}>
-              <option value="male">男</option><option value="female">女</option>
-            </select></label>
-            <button type="button" className="secondary" onClick={() => update({}, rows.filter(row => row.id !== person.id))}>移除</button>
           </div>)}
-          <button type="button" className="secondary" disabled={rows.length >= 10} onClick={() => {
+          <button type="button" className="btn btn-outline btn-sm w-full" disabled={rows.length >= 10} onClick={() => {
             const hasSpouse = rows.some(row => row.role === 'spouse');
             update({}, [...rows, { id: nextId, role: hasSpouse ? 'other' : 'spouse', birth_datetime: '',
               gender: !hasSpouse && gender === 'male' ? 'female' : 'male' }]);
@@ -143,9 +164,14 @@ export function PanForm({ initial, fromQuery, initialError, children, integrated
         {storageNotice && <p role="status">{storageNotice}</p>}
         <button className="btn btn-primary w-full" type="submit" disabled={!ready || submitting}>{submitting ? '正在排盘' : '立即排盘'}</button>
       </form>
-      <p className="muted">年命、行年将在排盘后显示。</p>
       {error && <p className="error" role="alert">{error}</p>}
-    </section>
-    {outcome?.pan && outcome.rules ? <PanResult pan={outcome.pan} rules={outcome.rules} integrated={integrated} /> : outcome ? <section className="panel empty"><h2>盘面</h2><p>修正录入资料后重新排盘。</p></section> : children}
+      {chart?.pan && chart.rules && !submitting && <QuestionSidebar key={calculation}
+        chart={{ pan: chart.pan, rules: chart.rules }} capturedInputs={capturedInputs} integrated={integrated}
+        onPrepared={panKey => { if (currentCalculation.current === calculation) setReportPanKey(panKey); }} />}
+    </aside>
+    <div className="min-w-0">
+      {outcome?.pan && outcome.rules ? <PanResult pan={outcome.pan} rules={outcome.rules} integrated={integrated} /> : outcome ? <section className="panel empty"><h2>盘面</h2><p>修正录入资料后重新排盘。</p></section> : children}
+      {reportPanKey && <OwnerReports key={reportPanKey} panKey={reportPanKey} />}
+    </div>
   </div>;
 }

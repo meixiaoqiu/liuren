@@ -53,17 +53,51 @@ export function CalculationEvidence({ pan }: { pan: Pan }) {
     <dl className="facts">{stages.map(([name, step]) => <div key={name}><dt>{name}</dt>
       <dd>{lookup(methodNames, step.method) ?? '未记录'}{'source' in step && lookup(sources, step.source) ? ' · ' + lookup(sources, step.source) : ''}</dd>
     </div>)}</dl>
-    {pan.shehaiTrace && <section id="shehai-evidence">
-      <h3>涉害过程</h3>
-      <p>{pan.shehaiTrace.relation}。{pan.shehaiTrace.decision.rule}。取{lessonName(pan.shehaiTrace.decision.selected_lesson_index)}{branches[pan.shehaiTrace.decision.selected_branch]}。</p>
-      {pan.shehaiTrace.candidates.map(candidate => <div className="inset" key={candidate.lesson}>
-        <h4>{lessonName(candidate.lesson_index)} · {branches[candidate.upper]} · 涉害{candidate.depth}重</h4>
-        <p>从{branches[candidate.path[0]]}起，盘经{candidate.path.map(branch => branches[branch]).join('、')}。</p>
-        {candidate.encounters.length > 0 && <ul>{candidate.encounters.map((encounter, index) => <li key={index}>
-          {branches[encounter.ground]}宫：{(encounter.source_kind === 'stem' ? stems : branches)[encounter.source]}
-          {encounter.relation}{(encounter.target_kind === 'stem' ? stems : branches)[encounter.target]}
-        </li>)}</ul>}
-      </div>)}
-    </section>}
   </details>;
+}
+
+export function ShehaiTrace({ trace }: { trace: NonNullable<Pan['shehaiTrace']> }) {
+  const selectedBranch = branches[trace.decision.selected_branch];
+  return <section id="shehai-evidence" className="pan-block overflow-hidden bg-base-200/45" aria-labelledby="shehai-process-heading">
+    <div className="flex items-start gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-semibold text-primary-content shadow-sm">涉</span>
+      <div><h2 id="shehai-process-heading" className="text-lg font-semibold">涉害过程</h2>
+        <p className="mt-1 text-sm text-base-content/55">逐课比较涉历归本途中所遇克贼</p></div>
+    </div>
+    <div className="space-y-5 px-4 pb-4 sm:px-6 sm:pb-6">
+      <div className="pan-block flex flex-wrap items-center gap-2 bg-base-100/70 px-4 py-3 text-sm text-base-content/65">
+        <span>本课按</span><span className="badge badge-warning badge-soft">{trace.relation}</span><span>方向计算涉害深浅。</span>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">{trace.candidates.map(candidate => {
+        const selected = candidate.lesson_index === trace.decision.selected_lesson_index;
+        const lower = candidate.lower_type === 'stem' ? `${stems[candidate.lower]}（寄${branches[candidate.lower_ground]}宫）` : branches[candidate.lower];
+        return <article className="pan-block relative bg-base-100 p-5 shadow-sm sm:p-6" key={candidate.lesson_index}>
+          {selected && <span className="absolute inset-y-5 left-0 w-1 rounded-r-full bg-primary" aria-hidden="true" />}
+          <div className="flex items-start justify-between gap-3">
+            <div><h3 className="font-semibold">第{candidate.lesson}课候选</h3><p className="mt-1 text-sm text-base-content/60">下神 {lower} · 上神 {branches[candidate.upper]}</p></div>
+            <div className="flex shrink-0 items-center gap-2">{selected && <span className="badge badge-primary badge-soft">取用</span>}
+              <span className="badge badge-neutral badge-soft">{candidate.depth}重</span></div>
+          </div>
+          <div className="mt-5 pt-4"><p className="text-xs font-medium tracking-wide text-base-content/45">涉历路径</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">{candidate.path.flatMap((branch, index) => [
+              ...(index ? [<span className="text-base-content/30" key={`arrow-${index}`}>→</span>] : []),
+              <span className="grid size-8 place-items-center rounded-full bg-base-200 text-sm font-medium" key={`path-${index}`}>{branches[branch]}</span>,
+            ])}</div>
+          </div>
+          <div className="mt-5 pt-4"><p className="text-xs font-medium tracking-wide text-base-content/45">克贼明细</p>
+            {!candidate.encounters.length ? <p className="mt-2 text-sm text-base-content/55">途中未遇克贼。</p> :
+              <ol className="mt-3 space-y-2.5">{candidate.encounters.map((encounter, index) => <li className="pan-block flex items-start gap-3 bg-base-200/65 px-4 py-3 text-sm leading-6" key={index}>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-base-100 text-xs font-medium text-base-content/50 shadow-xs">{index + 1}</span>
+                <span>地盘{branches[encounter.ground]}位：{(encounter.source_kind === 'stem' ? stems : branches)[encounter.source]}{encounter.relation}{(encounter.target_kind === 'stem' ? stems : branches)[encounter.target]}</span>
+              </li>)}</ol>}
+          </div>
+        </article>;
+      })}</div>
+      <div className="pan-block flex items-start gap-4 bg-primary px-5 py-5 text-primary-content shadow-sm sm:px-6">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-content/15 text-lg font-semibold">{selectedBranch}</span>
+        <div><p className="text-xs font-medium tracking-wider text-primary-content/65">最终取用</p>
+          <p className="mt-1.5 leading-7">{trace.decision.rule}，取 <strong className="font-semibold">{selectedBranch}</strong> 为初传。</p></div>
+      </div>
+    </div>
+  </section>;
 }

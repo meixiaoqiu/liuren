@@ -1,5 +1,82 @@
 @import './classical.css';
 
+.liuren-public:has(.project-about) {
+  > header { display: none; }
+  > main { max-width: initial; padding: 0; }
+}
+.liuren-public .project-about {
+  background: #09090b;
+  color: #f4f4f5;
+  font-family: 'Instrument Sans', Arial, sans-serif;
+  h1 { margin: 0; color: white; font-size: 2.25rem; line-height: 1.25; font-weight: 600; }
+  @media (min-width: 640px) { h1 { font-size: 3rem; } }
+  h2 { color: #a1a1aa; font-size: .875rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+  a { color: inherit; text-decoration: none; }
+  .project-eyebrow { margin-bottom: 1rem; color: #fcd34d; font-size: .875rem; font-weight: 500; letter-spacing: .25em; text-transform: uppercase; }
+  .project-description { max-width: 42rem; margin-top: 1.5rem; color: #d4d4d8; line-height: 1.75; }
+  .project-button, .project-mark { background: #fbbf24; color: #09090b; font-weight: 600; }
+  .project-button, .project-outline { border-radius: .375rem; padding: .5rem .8rem; font-size: .875rem; }
+  .project-outline { border: 1px solid #a16207; color: #fde68a; }
+  .project-mark { display: inline-grid; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: .375rem; }
+  dl { margin-top: 1.5rem; }
+  dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; font-size: .875rem; }
+  dl div + div { border-top: 1px solid #27272a; }
+  dt { color: #a1a1aa; }
+  dd { text-align: right; }
+}
+.liuren-public .reference-page {
+  h1 { font-size: clamp(1.5rem, 4vw, 1.875rem); font-weight: 600; letter-spacing: .025em; }
+  .card-title { font-size: 1.125rem; font-weight: 600; }
+  nav { gap: .5rem; }
+}
+.liuren-public .knowledge-directory {
+  h1 { margin-bottom: .35rem; font-size: clamp(1.5rem, 4vw, 1.875rem); font-weight: 600; }
+  a { color: var(--ink); text-decoration: none; }
+  .knowledge-directory-title { font-size: 1rem; }
+  @media (min-width: 640px) { .knowledge-directory-title { font-size: 1.125rem; } }
+}
+.liuren-public .gua-symbol {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+.liuren-public .chart-rule {
+  border-top: 1px solid var(--color-base-300);
+  padding-block: 1.25rem;
+}
+.liuren-public .chart-rule .flow-root :is(h3, p) {
+  margin: revert-layer;
+  font-size: revert-layer;
+  line-height: revert-layer;
+}
+.liuren-public .chart-rule-evidence > summary {
+  cursor: pointer;
+  width: fit-content;
+  margin-block-start: .75rem;
+  color: var(--color-base-content);
+  font-size: .875rem;
+}
+.liuren-public #shehai-evidence {
+  h2, h3, p { margin: revert-layer; font-size: revert-layer; line-height: revert-layer; }
+  @media (max-width: 639px) { margin-inline: .5rem; }
+}
+.liuren-public .result [data-grid-trace] {
+  h4, p { margin: revert-layer; font-size: revert-layer; line-height: revert-layer; }
+  @media (max-width: 639px) { margin-inline: .5rem; }
+}
+.liuren-public [data-lesson-conditions] {
+  h3, h4, p { margin: revert-layer; font-size: revert-layer; line-height: revert-layer; }
+}
+.liuren-public [data-lesson-imagery] {
+  h3, p { margin: revert-layer; font-size: revert-layer; line-height: revert-layer; }
+  dt { color: revert-layer; font-size: revert-layer; }
+}
+.liuren-public .result [data-lesson-conditions] {
+  @media (max-width: 639px) { margin-inline: .5rem; }
+}
+.liuren-public .knowledge-case-trace > summary p {
+  margin: revert-layer;
+}
+
 /* Public page layout and the React equivalents of the former Blade components. */
 @layer components {
   .liuren-public {

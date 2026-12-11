@@ -83,10 +83,20 @@ test('homepage, navigation and all 20 public reference tables are available', as
     assert.doesNotMatch(asset.headers.get('content-type') ?? '', /text\/html/, path);
     await asset.arrayBuffer();
   }
-  for (const path of ['/pan/create', '/kejing', '/bifa', '/reference']) assert.ok(html.includes('href="' + path + '"'));
+  for (const path of ['/pan/create', '/kejing', '/bifa', '/reference', '/about']) assert.ok(html.includes('href="' + path + '"'));
   assert.match(visible(html), /设置起课信息.*年命、行年/);
+  const about = await get('/about');
+  assert.match(visible(about), /Open-source Liuren pan creation and study tools\..*Project checks.*License/);
+  assert.match(about, /href="\/admin"/);
   const reference = await get('/reference');
-  for (const label of ['十天干', '十干寄宫', '六破', '相克', '旺相休囚死', '十二月将', '灾厄课', '三丘五墓', '辰、未、戌、丑土旺阶段']) {
+  for (const anchor of ['categories', 'stems-branches', 'elements', 'lodgings', 'relations',
+    'prosperity', 'voids', 'month-generals', 'heavenly-generals', 'shensha']) {
+    assert.ok(reference.includes('href="#' + anchor + '"'));
+    assert.ok(reference.includes('id="' + anchor + '"'));
+  }
+  for (const label of ['天干阴阳五行', '地支阴阳五行', '十干寄宫', '六合', '六冲', '六害', '六破',
+    '相克', '旺相休囚死', '十二月将', '灾厄课', '三丘五墓', '辰、未、戌、丑土旺阶段',
+    '丧车又名丧魂', '五墓为三丘冲位']) {
     assert.ok(visible(reference).includes(label), label);
   }
   chinesePresentation(reference);
@@ -135,6 +145,10 @@ test('shared chart links render fate, rules and Chinese evidence without accepti
   for (const label of ['配偶女未', '年命行年', '三传', '四课', '天地盘', '课经命中', '涉害过程', '当前公开版尚无可自动判定的毕法规则']) {
     assert.ok(text.includes(label), label);
   }
+  for (const label of ['逐课比较涉历归本途中所遇克贼', '涉历路径', '克贼明细', '最终取用']) {
+    assert.ok(visible(html).includes(label), label);
+  }
+  assert.match(html, /aria-labelledby="shehai-process-heading"/);
   assert.doesNotMatch(text, /原文参考盘/);
   chinesePresentation(html);
   for (const datetime of ['2000-01-11T13:00', '2000-01-08T13:39']) {

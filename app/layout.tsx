@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PublicNavigation } from './public-navigation.js';
 import './site.css';
 
 export const metadata = { title: '大六壬', referrer: 'no-referrer' as const, description: '大六壬排盘、课经、毕法与基础速查。' };
@@ -12,9 +13,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <span><span className="block text-base font-semibold tracking-wide">大六壬排盘</span>
             <span className="block text-xs text-base-content/55">以时起课 · 北京时间</span></span>
         </a>
-        <nav className="menu menu-horizontal flex-wrap p-0" aria-label="主导航">
-          <ul className="menu menu-horizontal flex-wrap p-0"><li><a href="/pan/create">排盘</a></li><li><a href="/kejing">课经</a></li><li><a href="/bifa">毕法</a></li><li><a href="/reference">速查</a></li></ul>
-        </nav>
+        <PublicNavigation />
     </div></header>
     <main>{children}</main>
   </body></html>;
